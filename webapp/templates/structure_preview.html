@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>论文结构预览</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <main class="shell shell-wide">
+      <h1>论文结构预览</h1>
+      <p>任务 ID: {{ job_id }}</p>
+
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      <p><a href="/">返回上传页</a></p>
+      {% else %}
+      <section class="panel">
+        <h2>基础统计</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">输入文件</span>
+            <strong>{{ preview.input_name }}</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">正文段落数</span>
+            <strong>{{ preview.paragraph_count }}</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">表格数</span>
+            <strong>{{ preview.table_count }}</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">页眉数</span>
+            <strong>{{ preview.header_count }}</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">页脚数</span>
+            <strong>{{ preview.footer_count }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>标题候选</h2>
+        <p class="hint">
+          这里只展示可能的标题段落，方便你快速判断文档结构；它不是正式的标题层级识别结果，也不会直接生成规则。
+        </p>
+        {% if preview.title_candidates %}
+        <ul class="list-block">
+          {% for item in preview.title_candidates %}
+          <li>
+            <strong>{{ item.text }}</strong>
+            <span class="muted">样式：{{ item.style_name or "未设置" }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted">当前没有识别到标题候选。</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <h2>页眉页脚摘要</h2>
+        <div class="summary-grid">
+          <article class="summary-card">
+            <h3>页眉</h3>
+            <p class="muted">
+              已识别变体：{{ preview.header_summary.variants | join("、") if preview.header_summary.variants else "无" }}
+            </p>
+            <p class="muted">
+              共 {{ preview.header_summary.count }} 个对象，包含 {{ preview.header_summary.paragraph_count }} 段文字、{{ preview.header_summary.table_count }} 个表格
+            </p>
+            {% if preview.headers %}
+            <ul class="list-block compact-list">
+              {% for item in preview.headers %}
+              <li>
+                <strong>{{ item.variant }}</strong>
+                <span class="muted">section {{ item.section_indices | join(", ") }}</span>
+                {% if item.text_preview %}
+                <div class="preview-snippet">{{ item.text_preview | join(" / ") }}</div>
+                {% endif %}
+                {% if item.table_shapes %}
+                <div class="muted">表格：{{ item.table_shapes | join("、") }}</div>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="muted">当前没有页眉对象。</p>
+            {% endif %}
+          </article>
+
+          <article class="summary-card">
+            <h3>页脚</h3>
+            <p class="muted">
+              已识别变体：{{ preview.footer_summary.variants | join("、") if preview.footer_summary.variants else "无" }}
+            </p>
+            <p class="muted">
+              共 {{ preview.footer_summary.count }} 个对象，包含 {{ preview.footer_summary.paragraph_count }} 段文字、{{ preview.footer_summary.table_count }} 个表格
+            </p>
+            {% if preview.footers %}
+            <ul class="list-block compact-list">
+              {% for item in preview.footers %}
+              <li>
+                <strong>{{ item.variant }}</strong>
+                <span class="muted">section {{ item.section_indices | join(", ") }}</span>
+                {% if item.text_preview %}
+                <div class="preview-snippet">{{ item.text_preview | join(" / ") }}</div>
+                {% endif %}
+                {% if item.table_shapes %}
+                <div class="muted">表格：{{ item.table_shapes | join("、") }}</div>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="muted">当前没有页脚对象。</p>
+            {% endif %}
+          </article>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>表格摘要</h2>
+        <div class="summary-grid">
+          <article class="summary-card">
+            <p class="muted">
+              共 {{ preview.table_summary.count }} 张表，总行数 {{ preview.table_summary.total_rows }}，总单元格数 {{ preview.table_summary.total_cells }}，最大列数 {{ preview.table_summary.max_columns }}
+            </p>
+          </article>
+        </div>
+        {% if preview.tables %}
+        <ul class="list-block compact-list">
+          {% for item in preview.tables %}
+          <li>
+            <strong>表格 {{ item.index + 1 }}</strong>
+            <span class="muted">
+              {{ item.row_count }} 行 / {{ item.column_count }} 列 / {{ item.cell_count }} 个单元格
+            </span>
+            {% if item.first_row_preview %}
+            <div class="preview-snippet">首行预览：{{ item.first_row_preview | join(" | ") }}</div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted">当前没有表格对象。</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <h2>样式分布</h2>
+        <p class="hint">
+          这里统计的是正文段落的样式分布，可以帮助你快速判断正文是否主要依赖某一种 Word 样式。
+        </p>
+        {% if preview.style_distribution %}
+        <ul class="list-block compact-list">
+          {% for item in preview.style_distribution %}
+          <li>
+            <strong>{{ item.style_name }}</strong>
+            <span class="muted">数量 {{ item.count }}，占比 {{ "%.1f"|format(item.ratio * 100) }}%</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted">当前没有可展示的样式分布。</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <h2>JSON 字段说明</h2>
+        <div class="summary-grid">
+          <article class="summary-card">
+            <h3>基础字段</h3>
+            <ul class="list-block compact-list">
+              <li><strong>input_name</strong><span class="muted">：原始上传文件名</span></li>
+              <li><strong>working_input_name</strong><span class="muted">：进入解析阶段的实际文件名</span></li>
+              <li><strong>paragraph_count</strong><span class="muted">：正文段落总数</span></li>
+              <li><strong>table_count</strong><span class="muted">：正文表格总数</span></li>
+            </ul>
+          </article>
+          <article class="summary-card">
+            <h3>结构字段</h3>
+            <ul class="list-block compact-list">
+              <li><strong>title_candidates</strong><span class="muted">：标题候选列表</span></li>
+              <li><strong>headers / footers</strong><span class="muted">：页眉页脚对象详情</span></li>
+              <li><strong>tables</strong><span class="muted">：表格详情</span></li>
+              <li><strong>style_distribution</strong><span class="muted">：正文样式分布</span></li>
+            </ul>
+          </article>
+        </div>
+        <p class="muted">
+          下载的 <code>document_structure_summary.json</code> 会包含这些字段，适合后续做人工审阅、对比分析或继续开发规则提取能力。
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>JSON 字段示例</h2>
+        <p class="hint">
+          下面这段就是当前这次解析结果的摘要示例。下载的 <code>document_structure_summary.json</code> 会比这里更完整。
+        </p>
+        <pre class="json-preview">{{ preview_json }}</pre>
+      </section>
+
+      <section class="panel actions">
+        <a class="button-link" href="/jobs/{{ job_id }}/download/structure_json">下载结构摘要 JSON</a>
+        <a href="/">返回上传页</a>
+      </section>
+      {% endif %}
+    </main>
+  </body>
+</html>

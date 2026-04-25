@@ -1,6 +1,8 @@
 .pytest_cache/
 __pycache__/
 *.pyc
+*.egg-info/
+*.zip
 
 .DS_Store
 Thumbs.db
@@ -11,6 +13,7 @@ tmp/
 tmp_review_cli/
 tmp_review_repro/
 tmp_review_repro2/
+webapp/data/jobs/
 
 输入文档/*
 输出文档/*

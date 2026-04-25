@@ -1,0 +1,54 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <h1>论文格式处理工作台</h1>
+      <p>你可以直接做规范化处理，也可以先只解析论文结构并下载 JSON 摘要。</p>
+
+      <section class="panel">
+        <h2>规范化处理</h2>
+        <p class="panel-copy">上传一个论文文档和一个规则包 ZIP，输出规范化文档、修改报告和红字标注版。</p>
+        <form method="post" action="/process" enctype="multipart/form-data">
+          <label>上传论文文档</label>
+          <input type="file" name="document_file" required />
+          <label>上传规则包 ZIP</label>
+          <input type="file" name="rule_pack_zip" required />
+          <label class="checkbox">
+            <input type="checkbox" name="with_annotated" checked />
+            生成红字标注版
+          </label>
+          <label class="checkbox">
+            <input type="checkbox" name="with_benchmark" />
+            生成 benchmark 汇总
+          </label>
+          <button type="submit">开始规范化处理</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>解析论文结构</h2>
+        <p class="panel-copy">只上传论文文档，查看基础统计、标题候选，并下载结构摘要 JSON。</p>
+        <form method="post" action="/parse-structure" enctype="multipart/form-data">
+          <label>上传论文文档</label>
+          <input type="file" name="document_file" required />
+          <button type="submit">解析论文结构</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>提取候选规则</h2>
+        <p class="panel-copy">只上传学校规范 .docx，按 6 个规则域提取候选草案，并下载候选规则 JSON。</p>
+        <form method="post" action="/extract-rule-candidates" enctype="multipart/form-data">
+          <label>上传学校规范文档</label>
+          <input type="file" name="spec_file" accept=".docx" required />
+          <button type="submit">提取候选规则</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

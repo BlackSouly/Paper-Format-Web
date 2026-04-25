@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>候选规则预览</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <main class="shell shell-wide">
+      <h1>候选规则预览</h1>
+      <p class="muted">
+        当前结果仅用于人工确认，不会直接生成正式规则包，也不会直接进入规范化执行。
+      </p>
+      <p class="muted">
+        导出规则很严格：只有被勾选且 <code>candidate_property</code> / <code>candidate_value</code> 都完整的候选，
+        才会写入草案规则包；其余候选会计入 <code>skipped</code>。
+      </p>
+      <section class="panel compact-panel">
+        <h2>建议标识</h2>
+        <p class="muted">
+          {{ suggestion_banner }}：这些候选是自动生成的确定性建议，你仍然可以编辑或清空后再导出。
+        </p>
+      </section>
+
+      <p>任务 ID：{{ job_id }}</p>
+
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      {% endif %}
+
+      {% if preview %}
+      <section class="panel">
+        <h2>基础统计</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">输入文档</span>
+            <strong>{{ preview.input_name }}</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">工作副本</span>
+            <strong>{{ preview.working_input_name }}</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">有效段落数</span>
+            <strong>{{ preview.paragraph_count }}</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">候选规则数</span>
+            <strong>{{ preview.candidate_count }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>下载</h2>
+        <p class="hint">
+          只有被勾选且属性和值完整的候选才会写入草案规则包；未勾选或属性、值为空的候选都会在导出统计里计入 skipped。
+        </p>
+        <div class="actions">
+          <a class="button-link" href="/jobs/{{ job_id }}/download/rule_candidates_json">下载候选规则 JSON</a>
+          {% if export_result %}
+          <a class="button-link secondary-link" href="/jobs/{{ job_id }}/download/draft_document_rules_csv">下载 document_rules.csv</a>
+          <a class="button-link secondary-link" href="/jobs/{{ job_id }}/download/draft_paragraph_rules_csv">下载 paragraph_rules.csv</a>
+          <a class="button-link secondary-link" href="/jobs/{{ job_id }}/download/draft_numbering_rules_csv">下载 numbering_rules.csv</a>
+          <a class="button-link secondary-link" href="/jobs/{{ job_id }}/download/draft_table_rules_csv">下载 table_rules.csv</a>
+          <a class="button-link secondary-link" href="/jobs/{{ job_id }}/download/draft_special_object_rules_csv">下载 special_object_rules.csv</a>
+          <a class="button-link secondary-link" href="/jobs/{{ job_id }}/download/draft_report_schema_csv">下载 report_schema.csv</a>
+          <a class="button-link secondary-link" href="/jobs/{{ job_id }}/download/draft_rulepack_zip">下载草案规则包 ZIP</a>
+          {% endif %}
+          <a href="/">返回上传页</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>提取边界</h2>
+        <ul class="compact-list">
+          <li>当前只支持学术规范文档 <code>.docx</code>，并输出候选草案。</li>
+          <li>候选结果会按 6 个规则域分组展示，方便后续人工复核。</li>
+          <li>被保留并导出的只是草案规则包，不代表已经形成正式可执行规则。</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <h2>候选 metadata</h2>
+        <div class="summary-grid">
+          {% for domain in preview.domain_summary %}
+          <article class="summary-card">
+            <h3>{{ domain.label }}</h3>
+            <p class="muted">规则域：{{ domain.domain }}</p>
+            <p class="muted">目标对象：{{ domain.target_object }}</p>
+            <p>候选数：<strong>{{ domain.count }}</strong></p>
+            {% if domain.matched_keywords %}
+            <p class="muted">命中关键词：{{ domain.matched_keywords | join("、") }}</p>
+            {% endif %}
+            {% if domain.sample_candidate_ids %}
+            <p class="muted">示例候选：{{ domain.sample_candidate_ids | join(", ") }}</p>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>规则域分组</h2>
+            <p class="hint">
+              先勾选要保留的候选，再补全可执行字段，然后生成草案规则包。已选但属性或值不完整的候选会被跳过，不会硬写成可执行规则。
+            </p>
+          </div>
+          {% if export_result %}
+          <div class="export-summary">
+            <div class="stat-card compact-stat">
+              <span class="stat-label">已选择</span>
+              <strong>{{ export_result.selected_count }}</strong>
+            </div>
+            <div class="stat-card compact-stat">
+              <span class="stat-label">已导出</span>
+              <strong>{{ export_result.exported_count }}</strong>
+            </div>
+            <div class="stat-card compact-stat">
+              <span class="stat-label">已跳过</span>
+              <strong>{{ export_result.skipped_count }}</strong>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <form method="post" action="/jobs/{{ job_id }}/export-rulepack" class="candidate-form">
+          <div class="actions sticky-actions">
+            <button type="submit">生成草案规则包</button>
+            <span class="muted">只会导出你勾选保留的候选。</span>
+          </div>
+
+          <section class="candidate-filter-panel" aria-labelledby="candidate-filter-heading">
+            <div>
+              <h3 id="candidate-filter-heading">筛选候选</h3>
+              <p class="muted">仅影响当前页面显示，不会修改导出内容。</p>
+            </div>
+            <div class="candidate-filter-controls">
+              <label class="checkbox candidate-filter-toggle" for="filter-selected-only">
+                <input type="checkbox" id="filter-selected-only" name="filter_selected_only" data-candidate-filter="selected" />
+                <span>只看已勾选</span>
+              </label>
+              <label class="checkbox candidate-filter-toggle" for="filter-incomplete-only">
+                <input type="checkbox" id="filter-incomplete-only" name="filter_incomplete_only" data-candidate-filter="incomplete" />
+                <span>只看未补全</span>
+              </label>
+              <label class="checkbox candidate-filter-toggle" for="filter-suggested-only">
+                <input type="checkbox" id="filter-suggested-only" name="filter_suggested_only" data-candidate-filter="suggested" />
+                <span>只看有自动建议</span>
+              </label>
+            </div>
+          </section>
+
+          <div class="summary-grid">
+            {% for domain_name in ["document_rules", "paragraph_rules", "numbering_rules", "table_rules", "special_object_rules", "report_schema"] %}
+            <article class="summary-card candidate-domain-card" data-domain-card="{{ domain_name }}">
+              <h3>{{ preview.metadata.domain_labels[domain_name] }}</h3>
+              <p class="muted">规则域：{{ domain_name }}</p>
+              <p class="muted">候选数：{{ preview[domain_name] | length }}</p>
+              {% if preview[domain_name] %}
+              <ul class="compact-list candidate-list" data-candidate-list="{{ domain_name }}">
+                {% for candidate in preview[domain_name] %}
+                <li
+                  class="candidate-item"
+                  data-candidate-item="true"
+                  data-candidate-id="{{ candidate.candidate_id }}"
+                  data-has-suggestion="{{ 'true' if candidate.suggested_property or candidate.suggested_value or candidate.suggestion_confidence_label else 'false' }}"
+                >
+                  <label class="candidate-checkbox">
+                    <input
+                      type="checkbox"
+                      name="selected_candidate_ids"
+                      value="{{ candidate.candidate_id }}"
+                      {% if candidate.selected or candidate.candidate_id in selected_candidate_ids %}checked{% endif %}
+                    />
+                    <span><strong>{{ candidate.candidate_id }}</strong></span>
+                  </label>
+                  <div class="muted">默认选择：{{ "true" if candidate.selected else "false" }}</div>
+                  <div class="muted">建议类型：{{ candidate.confidence_label or suggestion_banner }}</div>
+                  <div class="preview-snippet">{{ candidate.source_text }}</div>
+                  <div class="muted">目标领域（只读）：{{ candidate.target_domain }}</div>
+                  <div class="muted">目标对象（只读）：{{ candidate.target_object }}</div>
+                  <div class="muted">来源段落：第 {{ candidate.source_paragraph_index }} 段</div>
+                  <div class="muted">来源样式：{{ candidate.source_style_name or "未显式设置" }}</div>
+                  <div class="muted">命中关键词：{{ candidate.matched_keywords | join("、") }}</div>
+                  <div class="muted">当前候选属性：{{ candidate.candidate_property or "待人工补全" }}</div>
+                  <div class="muted">当前候选值：{{ candidate.candidate_value or "待人工补全" }}</div>
+                  <label class="candidate-edit">
+                    <span class="muted">candidate_property</span>
+                    <input
+                      type="text"
+                      class="candidate-property-input"
+                      data-candidate-property-input="true"
+                      name="candidate_property_{{ candidate.candidate_id }}"
+                      value="{{ candidate.candidate_property or '' }}"
+                      placeholder="可编辑或清空"
+                    />
+                  </label>
+                  <label class="candidate-edit">
+                    <span class="muted">candidate_value</span>
+                    <input
+                      type="text"
+                      class="candidate-value-input"
+                      data-candidate-value-input="true"
+                      name="candidate_value_{{ candidate.candidate_id }}"
+                      value="{{ candidate.candidate_value or '' }}"
+                      placeholder="可编辑或清空"
+                    />
+                  </label>
+                  <div class="muted">说明：{{ candidate.notes }}</div>
+                </li>
+                {% endfor %}
+              </ul>
+              <p class="muted candidate-empty-state" data-empty-state="{{ domain_name }}" data-domain-empty-state="true" hidden>当前筛选条件下无候选。</p>
+              {% else %}
+              <p class="muted">当前没有命中候选内容。</p>
+              {% endif %}
+            </article>
+            {% endfor %}
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>JSON 预览</h2>
+        <p class="muted">下面展示的是本次提取结果的 JSON 片段，字段与下载文件保持一致。</p>
+        <pre class="json-preview">{{ preview_json }}</pre>
+      </section>
+      {% else %}
+      <p><a href="/">返回上传页</a></p>
+      {% endif %}
+    </main>
+    <script>
+      (() => {
+        const selectedOnlyToggle = document.getElementById("filter-selected-only");
+        const incompleteOnlyToggle = document.getElementById("filter-incomplete-only");
+        const suggestedOnlyToggle = document.getElementById("filter-suggested-only");
+
+        if (!selectedOnlyToggle || !incompleteOnlyToggle || !suggestedOnlyToggle) {
+          return;
+        }
+
+        const domainCards = Array.from(document.querySelectorAll("[data-domain-card]"));
+
+        const isCandidateVisible = (candidateItem) => {
+          const checkbox = candidateItem.querySelector('input[type="checkbox"][name="selected_candidate_ids"]');
+          const propertyInput = candidateItem.querySelector(".candidate-property-input");
+          const valueInput = candidateItem.querySelector(".candidate-value-input");
+          const hasSuggestion = candidateItem.dataset.hasSuggestion === "true";
+
+          const isSelected = Boolean(checkbox?.checked);
+          const isIncomplete = !propertyInput?.value.trim() || !valueInput?.value.trim();
+
+          if (selectedOnlyToggle.checked && !isSelected) {
+            return false;
+          }
+
+          if (incompleteOnlyToggle.checked && !isIncomplete) {
+            return false;
+          }
+
+          if (suggestedOnlyToggle.checked && !hasSuggestion) {
+            return false;
+          }
+
+          return true;
+        };
+
+        const refreshCandidateFiltering = () => {
+          domainCards.forEach((domainCard) => {
+            const candidateItems = Array.from(domainCard.querySelectorAll("[data-candidate-item]"));
+            const emptyState = domainCard.querySelector("[data-empty-state]");
+
+            if (candidateItems.length === 0) {
+              return;
+            }
+
+            let visibleCount = 0;
+            candidateItems.forEach((candidateItem) => {
+              const visible = isCandidateVisible(candidateItem);
+              candidateItem.hidden = !visible;
+              candidateItem.classList.toggle("candidate-item-hidden", !visible);
+              if (visible) {
+                visibleCount += 1;
+              }
+            });
+
+            if (emptyState) {
+              emptyState.hidden = visibleCount !== 0;
+            }
+          });
+        };
+
+        document.querySelectorAll(".candidate-filter-toggle input").forEach((toggle) => {
+          toggle.addEventListener("change", refreshCandidateFiltering);
+        });
+
+        document.querySelectorAll(".candidate-property-input, .candidate-value-input").forEach((input) => {
+          input.addEventListener("input", refreshCandidateFiltering);
+        });
+
+        document.querySelectorAll('input[type="checkbox"][name="selected_candidate_ids"]').forEach((checkbox) => {
+          checkbox.addEventListener("change", refreshCandidateFiltering);
+        });
+
+        refreshCandidateFiltering();
+      })();
+    </script>
+  </body>
+</html>

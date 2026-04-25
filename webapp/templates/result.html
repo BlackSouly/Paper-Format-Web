@@ -1,0 +1,32 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>处理结果</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      {% if error %}
+      <h1>处理失败</h1>
+      <p>任务 ID：{{ job_id }}</p>
+      <p class="error">{{ error }}</p>
+      <p><a href="/">返回上传页</a></p>
+      {% else %}
+      <h1>处理完成</h1>
+      <p>任务 ID：{{ job_id }}</p>
+      <ul>
+        <li><a href="/jobs/{{ job_id }}/download/normalized">下载规范化文档</a></li>
+        <li><a href="/jobs/{{ job_id }}/download/report">下载修改报告</a></li>
+        {% if result and result.annotated %}
+        <li><a href="/jobs/{{ job_id }}/download/annotated">下载红字标注版</a></li>
+        {% endif %}
+        {% if result and result.benchmark %}
+        <li><a href="/jobs/{{ job_id }}/download/benchmark">下载 benchmark 汇总</a></li>
+        {% endif %}
+      </ul>
+      <p><a href="/">继续处理其他文档</a></p>
+      {% endif %}
+    </main>
+  </body>
+</html>
